@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Rep – Today's Follow-ups (Task 1 Screen Design)</title>
+
+  <style>
+    /* ---------- Base ---------- */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: #e9edf2;
+      color: #1f2933;
+    }
+
+    /* Page layout: phone screen on the left, design notes on the right */
+    .page {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .page { grid-template-columns: 1fr; }
+      .phone { margin: 0 auto; }
+    }
+
+    /* ---------- Phone frame (shows it is a mobile screen) ---------- */
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      background: #f6f7f9;
+      border: 10px solid #1f2933;
+      border-radius: 32px;
+      overflow: hidden;
+    }
+
+    /* ---------- 1. Header ---------- */
+    .header {
+      background: #1e3a5f;
+      color: #fff;
+      padding: 18px 18px 14px;
+    }
+    .header .hello { font-size: 18px; font-weight: 600; }
+    .header .date  { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+
+    /* ---------- 2. Summary tiles ---------- */
+    .tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 14px;
+    }
+    .tile {
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid #e1e5ea;
+    }
+    .tile .label  { font-size: 12px; color: #5f6b7a; }
+    .tile .value  { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .tile .sub    { font-size: 12px; color: #5f6b7a; }
+    .tile.alert .value { color: #c0392b; }
+
+    /* ---------- 3. Follow-up list ---------- */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 16px 8px;
+    }
+    .section-title h2 { font-size: 15px; margin: 0; }
+    .section-title .hint { font-size: 12px; color: #5f6b7a; }
+
+    /* Carousel controls:  ‹  1 of 5  ›  */
+    .nav { display: flex; align-items: center; gap: 6px; }
+    .nav button {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 1px solid #1e3a5f;
+      background: #fff;
+      color: #1e3a5f;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .nav button:disabled { opacity: 0.3; cursor: default; }
+    .counter { font-size: 13px; font-weight: 700; min-width: 48px; text-align: center; }
+
+    /* Carousel track: one card per "page"; swipe on a phone, buttons on a laptop */
+    .carousel {
+      display: flex;
+      align-items: flex-start;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;   /* stop exactly on a card after a swipe */
+      scrollbar-width: none;           /* hide the scrollbar (Firefox) */
+    }
+    .carousel::-webkit-scrollbar { display: none; }  /* hide the scrollbar (Chrome/Edge) */
+    .carousel .card {
+      flex: 0 0 calc(100% - 28px);     /* each card fills the screen width */
+      scroll-snap-align: center;
+      margin: 0 14px 10px;
+    }
+
+    /* Dots under the card: where am I in today's list */
+    .dots { display: flex; justify-content: center; gap: 6px; padding: 2px 0 6px; }
+    .dots span { width: 7px; height: 7px; border-radius: 50%; background: #c9d1d9; }
+    .dots span.active { background: #1e3a5f; width: 18px; border-radius: 4px; }
+
+    .card {
+      background: #fff;
+      margin: 0 14px 10px;
+      border-radius: 12px;
+      border: 1px solid #e1e5ea;
+      border-left: 6px solid #999;   /* colour = urgency, set below */
+      padding: 12px 14px;
+    }
+    .card.red    { border-left-color: #c0392b; }
+    .card.orange { border-left-color: #e67e22; }
+    .card.yellow { border-left-color: #f1c40f; }
+
+    .card .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dealer { font-weight: 600; font-size: 15px; }
+    .town   { font-size: 12px; color: #5f6b7a; }
+    .amount { font-weight: 700; font-size: 16px; white-space: nowrap; }
+
+    /* Status tag: urgency is written in words too, not shown only by colour */
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-top: 6px;
+    }
+    .tag.red    { background: #fdecea; color: #a93226; }
+    .tag.orange { background: #fef3e6; color: #b35900; }
+    .tag.yellow { background: #fef9e0; color: #8a6d00; }
+
+    /* What happened on the last call */
+    .last {
+      font-size: 13px;
+      background: #f6f7f9;
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-top: 8px;
+    }
+    .last b { color: #1e3a5f; }
+
+    /* After the rep saves an outcome */
+    .logged {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e7b34;
+      background: #eaf6ec;
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-top: 6px;
+    }
+    .card.done { background: #fbfdfb; }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      flex: 1;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid #1e3a5f;
+      color: #1e3a5f;
+      background: #fff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.primary { background: #1e3a5f; color: #fff; }
+
+    /* ---------- 4. "Log outcome" panel (opens inside the card) ---------- */
+    details { margin-top: 8px; }
+    details summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    .log-form {
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px dashed #b8c2cc;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .log-form label { display: block; margin: 4px 0; }
+    .log-form input[type="text"],
+    .log-form input[type="date"],
+    .log-form input[type="number"] {
+      width: 100%;
+      padding: 6px;
+      margin-top: 4px;
+      border: 1px solid #c9d1d9;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: #5f6b7a;
+      padding: 8px 0 16px;
+    }
+    .reset {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #5f6b7a;
+      background: none;
+      border: 1px solid #c9d1d9;
+      border-radius: 12px;
+      padding: 3px 10px;
+      cursor: pointer;
+    }
+
+    /* ---------- Design notes (for the evaluator, not part of the app) ---------- */
+    .notes {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      border: 1px solid #d5dbe2;
+    }
+    .notes h1 { font-size: 22px; margin: 0 0 4px; }
+    .notes .subtitle { color: #5f6b7a; margin: 0 0 18px; }
+    .notes h3 { font-size: 15px; margin: 18px 0 6px; color: #1e3a5f; }
+    .notes p, .notes li { font-size: 14px; line-height: 1.55; }
+    .notes ol { padding-left: 20px; }
+    .legend span {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- =================== THE SCREEN (what the sales rep sees) =================== -->
+  <div class="phone">
+
+    <!-- 1. Header: who is logged in and today's date -->
+    <div class="header">
+      <div class="hello">Good morning, Ravi</div>
+      <div class="date">Thursday, 17 Dec 2026 · Salem–Namakkal region</div>
+    </div>
+
+    <!-- 2. Summary tiles: the rep's position in four numbers -->
+    <div class="tiles">
+      <div class="tile">
+        <div class="label">My total outstanding</div>
+        <div class="value">₹18.4 L</div>
+        <div class="sub">32 dealers</div>
+      </div>
+      <div class="tile alert">
+        <div class="label">Overdue</div>
+        <div class="value">₹6.2 L</div>
+        <div class="sub">11 dealers</div>
+      </div>
+      <div class="tile">
+        <div class="label">Due this week</div>
+        <div class="value">₹3.1 L</div>
+        <div class="sub">7 dealers</div>
+      </div>
+      <div class="tile">
+        <div class="label">Calls today</div>
+        <div class="value" id="calls-done">0 / 5</div>
+        <div class="sub">done / planned</div>
+      </div>
+    </div>
+
+    <!-- 3. Today's follow-ups: one card at a time (carousel), most urgent first -->
+    <div class="section-title">
+      <div>
+        <h2>Today's follow-ups</h2>
+        <div class="hint">Most urgent first · <span id="left">5</span> left</div>
+      </div>
+      <div class="nav">
+        <button id="prev" type="button" aria-label="Previous dealer">‹</button>
+        <span class="counter" id="counter">1 of 5</span>
+        <button id="next" type="button" aria-label="Next dealer">›</button>
+      </div>
+    </div>
+
+    <div class="carousel" id="track">
+
+    <!-- Card 1: very overdue -->
+    <div class="card red">
+      <div class="top">
+        <div>
+          <div class="dealer">Velan Cement Agencies</div>
+          <div class="town">Namakkal</div>
+        </div>
+        <div class="amount">₹95,000</div>
+      </div>
+      <span class="tag red">34 days overdue</span>
+      <div class="last"><b>Last call (14 Dec):</b> No answer</div>
+      <div class="actions">
+        <button class="btn primary call" type="button">📞 Call</button>
+        <button class="btn promise" type="button">📅 Promise date</button>
+      </div>
+      <details>
+        <summary class="btn" style="display:block">✔ Log outcome</summary>
+        <div class="log-form">
+          <label><input type="radio" name="o1"> Paid in full</label>
+          <label><input type="radio" name="o1"> Paid part
+            <input type="number" placeholder="Amount received (₹)"></label>
+          <label><input type="radio" name="o1"> Promised to pay on
+            <input type="date"></label>
+          <label><input type="radio" name="o1"> No answer</label>
+          <label><input type="radio" name="o1"> Dispute / complaint</label>
+          <label>Note <input type="text" placeholder="e.g. Owner travelling, call Monday"></label>
+          <div class="actions"><button class="btn primary save" type="button">Save</button></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Card 2: broken promise -->
+    <div class="card red">
+      <div class="top">
+        <div>
+          <div class="dealer">Sri Murugan Traders</div>
+          <div class="town">Salem</div>
+        </div>
+        <div class="amount">₹1,20,000</div>
+      </div>
+      <span class="tag red">18 days overdue · Promise broken</span>
+      <div class="last"><b>Last call (5 Dec):</b> "Will pay on 10 Dec." Not received.</div>
+      <div class="actions">
+        <button class="btn primary call" type="button">📞 Call</button>
+        <button class="btn promise" type="button">📅 Promise date</button>
+      </div>
+      <details>
+        <summary class="btn" style="display:block">✔ Log outcome</summary>
+        <div class="log-form">
+          <label><input type="radio" name="o2"> Paid in full</label>
+          <label><input type="radio" name="o2"> Paid part
+            <input type="number" placeholder="Amount received (₹)"></label>
+          <label><input type="radio" name="o2"> Promised to pay on
+            <input type="date"></label>
+          <label><input type="radio" name="o2"> No answer</label>
+          <label><input type="radio" name="o2"> Dispute / complaint</label>
+          <label>Note <input type="text" placeholder="Add a short note"></label>
+          <div class="actions"><button class="btn primary save" type="button">Save</button></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Card 3: promised to pay today -->
+    <div class="card orange">
+      <div class="top">
+        <div>
+          <div class="dealer">Lakshmi Building Materials</div>
+          <div class="town">Tiruchengode</div>
+        </div>
+        <div class="amount">₹60,000</div>
+      </div>
+      <span class="tag orange">2 days overdue · Promised for today</span>
+      <div class="last"><b>Last call (11 Dec):</b> "Will pay on 17 Dec."</div>
+      <div class="actions">
+        <button class="btn primary call" type="button">📞 Call</button>
+        <button class="btn promise" type="button">📅 Promise date</button>
+      </div>
+      <details>
+        <summary class="btn" style="display:block">✔ Log outcome</summary>
+        <div class="log-form">
+          <label><input type="radio" name="o3"> Paid in full</label>
+          <label><input type="radio" name="o3"> Paid part
+            <input type="number" placeholder="Amount received (₹)"></label>
+          <label><input type="radio" name="o3"> Promised to pay on
+            <input type="date"></label>
+          <label><input type="radio" name="o3"> No answer</label>
+          <label><input type="radio" name="o3"> Dispute / complaint</label>
+          <label>Note <input type="text" placeholder="Add a short note"></label>
+          <div class="actions"><button class="btn primary save" type="button">Save</button></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Card 4: recently overdue -->
+    <div class="card orange">
+      <div class="top">
+        <div>
+          <div class="dealer">KPR Hardware</div>
+          <div class="town">Erode</div>
+        </div>
+        <div class="amount">₹85,000</div>
+      </div>
+      <span class="tag orange">5 days overdue</span>
+      <div class="last"><b>Last call:</b> None yet</div>
+      <div class="actions">
+        <button class="btn primary call" type="button">📞 Call</button>
+        <button class="btn promise" type="button">📅 Promise date</button>
+      </div>
+      <details>
+        <summary class="btn" style="display:block">✔ Log outcome</summary>
+        <div class="log-form">
+          <label><input type="radio" name="o4"> Paid in full</label>
+          <label><input type="radio" name="o4"> Paid part
+            <input type="number" placeholder="Amount received (₹)"></label>
+          <label><input type="radio" name="o4"> Promised to pay on
+            <input type="date"></label>
+          <label><input type="radio" name="o4"> No answer</label>
+          <label><input type="radio" name="o4"> Dispute / complaint</label>
+          <label>Note <input type="text" placeholder="Add a short note"></label>
+          <div class="actions"><button class="btn primary save" type="button">Save</button></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Card 5: due soon (reminder BEFORE it becomes late) -->
+    <div class="card yellow">
+      <div class="top">
+        <div>
+          <div class="dealer">Annai Steels &amp; Tiles</div>
+          <div class="town">Karur</div>
+        </div>
+        <div class="amount">₹40,000</div>
+      </div>
+      <span class="tag yellow">Due in 2 days (19 Dec)</span>
+      <div class="last"><b>Tip:</b> Friendly reminder before the due date</div>
+      <div class="actions">
+        <button class="btn primary call" type="button">📞 Call</button>
+        <button class="btn promise" type="button">📅 Promise date</button>
+      </div>
+      <details>
+        <summary class="btn" style="display:block">✔ Log outcome</summary>
+        <div class="log-form">
+          <label><input type="radio" name="o5"> Paid in full</label>
+          <label><input type="radio" name="o5"> Paid part
+            <input type="number" placeholder="Amount received (₹)"></label>
+          <label><input type="radio" name="o5"> Promised to pay on
+            <input type="date"></label>
+          <label><input type="radio" name="o5"> No answer</label>
+          <label><input type="radio" name="o5"> Dispute / complaint</label>
+          <label>Note <input type="text" placeholder="Add a short note"></label>
+          <div class="actions"><button class="btn primary save" type="button">Save</button></div>
+        </div>
+      </details>
+    </div>
+
+    </div> <!-- end of carousel -->
+
+    <!-- One dot per dealer; the active dot shows the current card -->
+    <div class="dots" id="dots"></div>
+
+    <div class="footer-note">
+      Data updated from accounts: today, 9:00 AM<br>
+      <button class="reset" id="reset" type="button">↺ Reset demo</button>
+    </div>
+  </div>
+
+  <!-- =================== DESIGN NOTES (for the evaluator) =================== -->
+  <div class="notes">
+    <h1>Sales Rep: "Today's Follow-ups"</h1>
+    <p class="subtitle">Main screen design · Task 1 · Mobile-first</p>
+
+    <h3>The one question this screen answers</h3>
+    <p><b>"Whom should I call today, and what happened last time?"</b></p>
+
+    <h3>Why each part is there</h3>
+    <ol>
+      <li><b>Summary tiles:</b> the rep sees their own position (outstanding, overdue,
+        due this week) in two seconds, without asking accounts for the Excel sheet.</li>
+      <li><b>Ready-made call list, most urgent first:</b> the rep no longer has to remember
+        who to call. Order: 30+ days overdue or broken promise → promised for today →
+        overdue → due soon.</li>
+      <li><b>One dealer at a time (carousel) with "1 of 5":</b> a long scrolling list is
+        tiring on a phone. The rep sees one card, swipes or taps ‹ › for the next one, and
+        the counter, the dots and "5 left" show how many calls remain today.</li>
+      <li><b>Last call outcome on every card:</b> each call continues the previous one
+        instead of starting from zero. A broken promise is visible at once.</li>
+      <li><b>Promise date:</b> when a dealer says "I'll pay on the 15th", the rep records it.
+        The dealer comes back on the list on that date automatically.</li>
+      <li><b>Log outcome in a few taps:</b> if logging is slow, reps skip it and the data
+        becomes useless. Most outcomes are one radio button.</li>
+      <li><b>Due-soon reminders (yellow):</b> a friendly call before the due date stops
+        a payment from becoming late in the first place.</li>
+      <li><b>Mobile-first:</b> reps are on the road visiting dealers, not at a desk.</li>
+    </ol>
+
+    <h3>Colour = urgency (also written as text)</h3>
+    <p class="legend">
+      <span style="background:#c0392b"></span>30+ days overdue or promise broken<br>
+      <span style="background:#e67e22"></span>Overdue / promised for today<br>
+      <span style="background:#f1c40f"></span>Due within 3 days
+    </p>
+
+    <h3>How this helps the sales head</h3>
+    <p>Every outcome a rep logs is saved in one shared place. The sales head can see
+      who owes how much, and which promises were kept, on any day instead of only
+      at month end.</p>
+
+    <p style="color:#5f6b7a;font-size:12px;margin-top:18px">
+      All dealer names and amounts are sample data for illustration.</p>
+  </div>
+
+</div>
+
+<script>
+  // Small carousel script: works out which card is showing and updates
+  // "1 of 5", the dots and the ‹ › buttons.
+  const track   = document.getElementById("track");
+  const cards   = track.querySelectorAll(".card");
+  const counter = document.getElementById("counter");
+  const prevBtn = document.getElementById("prev");
+  const nextBtn = document.getElementById("next");
+  const dotsBox = document.getElementById("dots");
+  const left    = document.getElementById("left");
+
+  // Create one dot per card
+  cards.forEach(() => dotsBox.appendChild(document.createElement("span")));
+  const dots = dotsBox.querySelectorAll("span");
+
+  let index = 0;                              // which card is showing (0 = first)
+
+  // Every card is exactly one track-width wide, so: card = scroll position / width
+  function cardFromScroll() {
+    return Math.round(track.scrollLeft / track.clientWidth);
+  }
+
+  const callsDone = document.getElementById("calls-done");
+  let doneCount = 0;                          // how many calls the rep has logged today
+
+  function update() {
+    const i = index;
+    counter.textContent = (i + 1) + " of " + cards.length;
+    left.textContent = cards.length - doneCount;            // calls still to make
+    callsDone.textContent = doneCount + " / " + cards.length;
+    prevBtn.disabled = (i === 0);
+    nextBtn.disabled = (i === cards.length - 1);
+    dots.forEach((d, n) => d.classList.toggle("active", n === i));
+  }
+
+  // Go to card number i (0 = first card)
+  function goTo(i) {
+    index = Math.max(0, Math.min(i, cards.length - 1));
+    track.scrollTo({ left: index * track.clientWidth, behavior: "smooth" });
+    update();                                 // update "1 of 5" straight away
+  }
+
+  // ‹ › buttons move one card
+  prevBtn.addEventListener("click", () => goTo(index - 1));
+  nextBtn.addEventListener("click", () => goTo(index + 1));
+
+  // Swiping on a phone (scroll-snap): read the new card from the scroll position
+  track.addEventListener("scroll", () => {
+    index = cardFromScroll();
+    update();
+  });
+
+  // ---- Buttons inside each card (demo behaviour: there is no real server) ----
+  cards.forEach((card, n) => {
+    const name    = card.querySelector(".dealer").textContent;
+    const details = card.querySelector("details");
+
+    // 📞 Call: on a real phone this would open the dialler
+    card.querySelector(".call").addEventListener("click", () => {
+      alert("Calling " + name + "...\n(Demo: on a real phone this opens the dialler.)");
+    });
+
+    // 📅 Promise date: open the log form with "Promised to pay on" already chosen
+    card.querySelector(".promise").addEventListener("click", () => {
+      details.open = true;
+      card.querySelectorAll('input[type="radio"]')[2].checked = true;
+      card.querySelector('input[type="date"]').focus();
+    });
+
+    // Save: record the outcome, mark the card as done, move to the next dealer
+    card.querySelector(".save").addEventListener("click", () => {
+      const chosen = card.querySelector('input[type="radio"]:checked');
+      if (!chosen) {
+        alert("Please choose an outcome first.");
+        return;
+      }
+      let outcome = chosen.parentElement.textContent.trim();
+      const date = card.querySelector('input[type="date"]').value;
+      if (outcome.startsWith("Promised") && date) outcome += " " + date;
+
+      // Show "✔ Logged: ..." on the card (create the line once, update it later)
+      let logged = card.querySelector(".logged");
+      if (!logged) {
+        logged = document.createElement("div");
+        logged.className = "logged";
+        card.querySelector(".last").after(logged);
+      }
+      logged.textContent = "✔ Logged today: " + outcome;
+
+      if (!card.classList.contains("done")) {
+        card.classList.add("done");
+        doneCount++;
+      }
+      details.open = false;
+      update();
+      goTo(n + 1);                            // straight to the next dealer
+    });
+  });
+
+  // ---- Reset: back to the starting state (nothing is ever saved) ----
+  // Browsers refill form fields and keep the scroll position after a refresh,
+  // so we clear everything ourselves when the page opens.
+  function resetDemo() {
+    document.querySelectorAll("input").forEach(input => {
+      if (input.type === "radio") input.checked = false;
+      else input.value = "";
+    });
+    document.querySelectorAll(".logged").forEach(line => line.remove());
+    cards.forEach(card => {
+      card.classList.remove("done");
+      card.querySelector("details").open = false;
+    });
+    doneCount = 0;
+    index = 0;
+    track.scrollTo({ left: 0 });              // jump back to the first card
+    update();
+  }
+
+  document.getElementById("reset").addEventListener("click", resetDemo);
+  window.addEventListener("pageshow", resetDemo);   // runs on open, refresh and Back
+
+  resetDemo();
+</script>
+
+</body>
+</html>
